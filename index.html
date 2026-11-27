@@ -1,0 +1,1156 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Трекер">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0f0f13">
+<title>Трекер тренировок v1.4</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%236c5ce7'/%3E%3Ctext x='90' y='125' font-size='100' text-anchor='middle' fill='white'%3E%F0%9F%92%AA%3C/text%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%236c5ce7'/%3E%3Ctext x='50' y='68' font-size='55' text-anchor='middle' fill='white'%3E%F0%9F%92%AA%3C/text%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg: #0f0f13; --card: #1c1c24; --text: #f0f0f5; --text2: #a0a0b0;
+    --accent: #6c5ce7; --accent2: #a29bfe; --green: #00b894;
+    --red: #ff7675; --yellow: #fdcb6e; --border: #2d2d3a; --input-bg: #252532;
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  [data-theme="light"] {
+    --bg: #f5f6fa; --card: #ffffff; --text: #2d3436; --text2: #636e72;
+    --red: #d63031; --yellow: #f39c12; --border: #dfe6e9; --input-bg: #f1f2f6;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg); color: var(--text); min-height: 100vh;
+    padding-bottom: calc(90px + var(--safe-bottom));
+    transition: background 0.3s, color 0.3s;
+    overscroll-behavior-y: contain;
+  }
+  .header {
+    position: sticky; top: 0; z-index: 100; background: var(--card);
+    border-bottom: 1px solid var(--border);
+    padding: calc(14px + env(safe-area-inset-top, 0px)) 16px 14px;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .header h1 { font-size: 1.15rem; font-weight: 700; }
+  .version { font-size: 0.75rem; color: var(--text2); }
+  .theme-btn {
+    background: var(--input-bg); border: 1px solid var(--border); color: var(--text);
+    width: 42px; height: 42px; border-radius: 12px; font-size: 1.2rem; cursor: pointer;
+  }
+  .container { padding: 16px; max-width: 500px; margin: 0 auto; }
+  .card {
+    background: var(--card); border-radius: 16px; padding: 16px;
+    margin-bottom: 14px; border: 1px solid var(--border);
+    animation: fadeIn 0.3s ease;
+  }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  .card h2 { font-size: 1rem; margin-bottom: 12px; color: var(--accent2); }
+  label { display: block; font-size: 0.85rem; color: var(--text2); margin-bottom: 4px; }
+  input, select, textarea {
+    width: 100%; padding: 12px; border-radius: 12px; border: 1px solid var(--border);
+    background: var(--input-bg); color: var(--text); font-size: 16px; margin-bottom: 12px;
+  }
+  input:focus, select:focus { outline: 2px solid var(--accent); }
+  button.primary {
+    width: 100%; padding: 14px; border: none; border-radius: 14px;
+    background: var(--accent); color: white; font-size: 1rem; font-weight: 600; cursor: pointer;
+  }
+  button.primary:active { opacity: 0.85; transform: scale(0.99); }
+  .btn-row { display: flex; gap: 10px; margin-top: 8px; flex-wrap: wrap; }
+  .btn-row button { flex: 1; min-width: 70px; }
+  .secondary {
+    background: var(--input-bg); color: var(--text); border: 1px solid var(--border);
+    padding: 12px; border-radius: 12px; font-size: 0.95rem; cursor: pointer;
+  }
+  .secondary:active { opacity: 0.7; }
+  .nav {
+    position: fixed; bottom: 0; left: 0; right: 0; background: var(--card);
+    border-top: 1px solid var(--border); display: flex; justify-content: space-around;
+    padding: 8px 0 calc(20px + var(--safe-bottom)); z-index: 100;
+  }
+  .nav button {
+    background: none; border: none; color: var(--text2); font-size: 0.7rem;
+    display: flex; flex-direction: column; align-items: center; gap: 3px;
+    padding: 6px 8px; cursor: pointer; transition: color 0.2s;
+  }
+  .nav button.active { color: var(--accent); }
+  .nav button span { font-size: 1.35rem; }
+  .page { display: none; }
+  .page.active { display: block; }
+  .cal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+  .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; }
+  .cal-day-name { font-size: 0.75rem; color: var(--text2); padding: 6px 0; }
+  .cal-day {
+    aspect-ratio: 1; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; border-radius: 10px;
+    font-size: 0.9rem; position: relative; cursor: pointer; transition: background 0.15s;
+  }
+  .cal-day:active { background: var(--input-bg); }
+  .cal-day.today { background: var(--accent); color: white; font-weight: 700; }
+  .cal-day.has { background: rgba(108, 92, 231, 0.25); }
+  .cal-day .dots { font-size: 0.55rem; letter-spacing: -1px; height: 10px; }
+  .stat-row { display: flex; justify-content: space-between; margin: 8px 0; }
+  .progress { height: 10px; background: var(--input-bg); border-radius: 10px; overflow: hidden; margin: 6px 0 14px; }
+  .progress-bar { height: 100%; background: var(--accent); border-radius: 10px; transition: width 0.4s; }
+  .badge { display: inline-block; padding: 3px 8px; border-radius: 8px; font-size: 0.75rem; margin: 2px; }
+  .badge.k { background: #6c5ce722; color: #a29bfe; }
+  .badge.g { background: #00b89422; color: #00b894; }
+  .badge.t { background: #fdcb6e22; color: #fdcb6e; }
+  .badge.w { background: #ff767522; color: #ff7675; }
+  .badge.pr { background: #fdcb6e33; color: #fdcb6e; border: 1px solid #fdcb6e; }
+  .record {
+    padding: 12px 0; border-bottom: 1px solid var(--border); font-size: 0.95rem;
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    position: relative; overflow: hidden; touch-action: pan-y;
+  }
+  .record:last-child { border-bottom: none; }
+  .record-main { flex: 1; cursor: pointer; transition: transform 0.2s; }
+  .record-actions { display: flex; gap: 4px; }
+  .record.swipe-left .record-main { transform: translateX(-60px); }
+  .record.swipe-right .record-main { transform: translateX(60px); }
+  .swipe-hint {
+    position: absolute; top: 0; bottom: 0; width: 60px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.2rem; opacity: 0; transition: opacity 0.2s;
+  }
+  .swipe-left-hint { right: 0; background: var(--red); color: white; }
+  .swipe-right-hint { left: 0; background: var(--accent); color: white; }
+  .record.swipe-left .swipe-left-hint,
+  .record.swipe-right .swipe-right-hint { opacity: 1; }
+  .icon-btn {
+    background: var(--input-bg); border: 1px solid var(--border); color: var(--text2);
+    width: 34px; height: 34px; border-radius: 10px; font-size: 0.9rem; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .icon-btn:active { opacity: 0.6; }
+  .icon-btn.del { color: var(--red); }
+  .reminder { background: linear-gradient(135deg, #6c5ce733, #a29bfe22); border: 1px solid var(--accent); }
+  .backup-box { background: linear-gradient(135deg, #00b89422, #00b89411); border: 1px solid var(--green); }
+  .streak-box {
+    background: linear-gradient(135deg, #fdcb6e33, #f39c1222);
+    border: 1px solid var(--yellow); text-align: center;
+  }
+  .streak-box .streak-num { font-size: 2rem; font-weight: 800; color: var(--yellow); }
+  .streak-box .streak-label { font-size: 0.85rem; color: var(--text2); }
+  .toast {
+    position: fixed; top: calc(70px + env(safe-area-inset-top, 0px)); left: 50%;
+    transform: translateX(-50%); background: var(--green); color: white;
+    padding: 10px 20px; border-radius: 12px; font-weight: 600; z-index: 200;
+    display: none; white-space: nowrap; box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+  }
+  .toast.error { background: var(--red); }
+  .hint { font-size: 0.8rem; color: var(--text2); margin-top: 8px; line-height: 1.4; }
+  .empty { color: var(--text2); font-size: 0.95rem; text-align: center; padding: 12px 0; }
+  .chart-wrap { margin-top: 8px; }
+  .chart-wrap svg { width: 100%; height: auto; display: block; }
+  .chart-legend { display: flex; gap: 14px; font-size: 0.75rem; color: var(--text2); margin-top: 6px; }
+  .chart-legend span::before { content: '●'; margin-right: 4px; }
+  .modal-bg {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 300;
+    display: none; align-items: center; justify-content: center; padding: 16px;
+  }
+  .modal-bg.show { display: flex; }
+  .modal {
+    background: var(--card); border-radius: 18px; padding: 20px;
+    width: 100%; max-width: 400px; border: 1px solid var(--border);
+    max-height: 90vh; overflow-y: auto;
+  }
+  .modal h3 { margin-bottom: 14px; color: var(--accent2); }
+  .modal .btn-row { margin-top: 14px; }
+  .day-toggles { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; }
+  .day-toggle {
+    flex: 1; min-width: 36px; padding: 8px 0; border-radius: 10px;
+    background: var(--input-bg); border: 1px solid var(--border);
+    color: var(--text2); font-size: 0.8rem; cursor: pointer; text-align: center;
+  }
+  .day-toggle.active { background: var(--accent); color: white; border-color: var(--accent); }
+  .notif-status { font-size: 0.85rem; padding: 8px 12px; border-radius: 10px; margin-bottom: 12px; }
+  .notif-status.ok { background: #00b89422; color: var(--green); }
+  .notif-status.bad { background: #ff767522; color: var(--red); }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div>
+    <h1>Трекер тренировок</h1>
+    <div class="version">версия 1.4</div>
+  </div>
+  <button class="theme-btn" onclick="toggleTheme()" aria-label="Сменить тему">🌓</button>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<div class="container">
+  <!-- ГЛАВНАЯ -->
+  <div class="page active" id="page-home">
+    <div class="card streak-box">
+      <div class="streak-num" id="streak-num">0</div>
+      <div class="streak-label">🔥 дней подряд</div>
+    </div>
+    <div class="card reminder">
+      <h2>Сегодня</h2>
+      <div id="reminder-text">Загрузка...</div>
+    </div>
+    <div class="card">
+      <h2>Быстрое добавление</h2>
+      <div class="btn-row">
+        <button class="secondary" onclick="showAdd('kick')">Кик</button>
+        <button class="secondary" onclick="showAdd('gym')">Зал</button>
+        <button class="secondary" onclick="showAdd('pull')">Турник</button>
+        <button class="secondary" onclick="showAdd('weight')">Вес</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Последние записи</h2>
+      <div id="recent-list"></div>
+    </div>
+  </div>
+
+  <!-- ДОБАВЛЕНИЕ / РЕДАКТИРОВАНИЕ -->
+  <div class="page" id="page-add">
+    <div class="card">
+      <h2 id="add-title">Добавить</h2>
+      <div id="add-form"></div>
+      <button class="primary" onclick="saveRecord()">Сохранить</button>
+      <button class="secondary" style="width:100%;margin-top:10px" onclick="cancelAdd()">Отмена</button>
+    </div>
+  </div>
+
+  <!-- КАЛЕНДАРЬ -->
+  <div class="page" id="page-cal">
+    <div class="card">
+      <div class="cal-header">
+        <button class="secondary" onclick="changeMonth(-1)">‹</button>
+        <h2 id="cal-title" style="margin:0"></h2>
+        <button class="secondary" onclick="changeMonth(1)">›</button>
+      </div>
+      <div class="cal-grid" id="cal-grid"></div>
+    </div>
+    <div class="card">
+      <h2>Записи выбранного дня</h2>
+      <div id="day-records" class="empty">Нажми на день</div>
+    </div>
+  </div>
+
+  <!-- СТАТИСТИКА -->
+  <div class="page" id="page-stats">
+    <div class="card">
+      <h2>Статистика</h2>
+      <div id="stats-content"></div>
+    </div>
+    <div class="card">
+      <h2>🏆 Личные рекорды</h2>
+      <div id="records-content"></div>
+    </div>
+    <div class="card">
+      <h2>📈 Вес (последние 30 дней)</h2>
+      <div class="chart-wrap" id="weight-chart"></div>
+    </div>
+    <div class="card">
+      <h2>📊 Подтягивания по неделям</h2>
+      <div class="chart-wrap" id="pullups-chart"></div>
+    </div>
+    <div class="card">
+      <h2>Цели</h2>
+      <div id="goals-content"></div>
+      <button class="secondary" style="width:100%;margin-top:10px" onclick="editGoals()">Изменить цели</button>
+    </div>
+  </div>
+
+  <!-- РЕКОМЕНДАЦИИ -->
+  <div class="page" id="page-rec">
+    <div class="card">
+      <h2>Широчайшие (спина)</h2>
+      <p>• Подтягивания широким хватом<br>
+         • Подтягивания параллельным хватом<br>
+         • Тяга верхнего блока<br>
+         • Тяга гантели в наклоне<br>
+         • Пуловер</p>
+    </div>
+    <div class="card">
+      <h2>Плечи</h2>
+      <p>• Армейский жим (гантели)<br>
+         • Махи в стороны<br>
+         • Махи в наклоне (задняя дельта)<br>
+         • Обратные разведения</p>
+    </div>
+    <div class="card">
+      <h2>Важные правила</h2>
+      <p>• 10–15 повторений, не гонись за весом<br>
+         • Подтягивания можно делать 3–4 раза в неделю<br>
+         • Следи за утренним весом<br>
+         • Качество техники важнее килограммов</p>
+    </div>
+  </div>
+
+  <!-- ЕЩЁ -->
+  <div class="page" id="page-more">
+    <div class="card">
+      <h2>🔔 Напоминания</h2>
+      <div id="notif-status-box"></div>
+      <div class="day-toggles" id="notif-days"></div>
+      <label>Время</label>
+      <input type="time" id="notif-time" value="18:00">
+      <label>Тип напоминания</label>
+      <select id="notif-mode">
+        <option value="evening">Вечером — если нет записи за день</option>
+        <option value="morning">Утром — план на день</option>
+      </select>
+      <button class="secondary" style="width:100%;margin-top:8px" onclick="saveNotifSettings()">Сохранить настройки</button>
+      <button class="primary" style="margin-top:10px" onclick="requestNotifPermission()">Разрешить уведомления</button>
+      <div class="hint">
+        Уведомления работают только если трекер установлен на экран Домой (iOS 16.4+). Должно быть открыто хотя бы раз после установки.
+      </div>
+    </div>
+
+    <div class="card backup-box">
+      <h2>Резервная копия</h2>
+      <p style="margin-bottom:12px;font-size:0.95rem">Перед обновлением трекера обязательно сохрани данные.</p>
+      <button class="primary" onclick="exportData()" style="background:var(--green)">Скачать резервную копию (JSON)</button>
+      <button class="secondary" style="width:100%;margin-top:10px" onclick="exportCSV()">Экспорт в CSV (Excel)</button>
+      <button class="secondary" style="width:100%;margin-top:10px" onclick="document.getElementById('import-file').click()">
+        Загрузить резервную копию
+      </button>
+      <input type="file" id="import-file" accept=".json" style="display:none" onchange="importData(event)">
+      <div class="hint">
+        Как обновлять трекер:<br>
+        1. Скачай резервную копию<br>
+        2. Замени файлы на новые<br>
+        3. Открой новую версию и загрузи копию
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Тема</h2>
+      <select id="theme-mode" onchange="setThemeMode(this.value)">
+        <option value="auto">Авто (по системе)</option>
+        <option value="dark">Тёмная</option>
+        <option value="light">Светлая</option>
+      </select>
+    </div>
+
+    <div class="card">
+      <h2>Удалить последнюю запись</h2>
+      <div class="btn-row">
+        <button class="secondary" onclick="deleteLast('kickboxing')">Кик</button>
+        <button class="secondary" onclick="deleteLast('gym')">Зал</button>
+        <button class="secondary" onclick="deleteLast('pullups')">Турник</button>
+        <button class="secondary" onclick="deleteLast('weights')">Вес</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Опасная зона</h2>
+      <button class="secondary" style="width:100%;color:var(--red)" onclick="clearAll()">Очистить все данные</button>
+    </div>
+  </div>
+</div>
+
+<div class="nav">
+  <button data-page="home" class="active" onclick="showPage('home')"><span>🏠</span>Главная</button>
+  <button data-page="cal" onclick="showPage('cal')"><span>📅</span>Календарь</button>
+  <button data-page="stats" onclick="showPage('stats')"><span>📊</span>Статистика</button>
+  <button data-page="rec" onclick="showPage('rec')"><span>💪</span>Советы</button>
+  <button data-page="more" onclick="showPage('more')"><span>⚙️</span>Ещё</button>
+</div>
+
+<div class="modal-bg" id="modal-bg" onclick="if(event.target===this)closeModal()">
+  <div class="modal" id="modal-content"></div>
+</div>
+
+<script>
+'use strict';
+
+const STORAGE_KEY = 'workoutData';
+const defaultData = {
+  kickboxing: [], gym: [], pullups: [], weights: [],
+  goals: { weekly_pullups: 80, max_weight: 75, weekly_workouts: 4 },
+  notif: { enabled: false, days: [1,3,5,0], time: '18:00', mode: 'evening' },
+  version: 4
+};
+
+let data = loadData();
+let currentMonth = new Date();
+let addType = null;
+let editCtx = null;
+let toastTimer = null;
+let swipeState = null;
+
+/* ---------- ЗАГРУЗКА / МИГРАЦИЯ ---------- */
+function loadData() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return freshData();
+    const parsed = JSON.parse(raw);
+    return normalizeData(parsed);
+  } catch (e) {
+    console.warn('Ошибка чтения данных', e);
+    return freshData();
+  }
+}
+function freshData() { return JSON.parse(JSON.stringify(defaultData)); }
+function normalizeData(d) {
+  const base = freshData();
+  if (!d || typeof d !== 'object') return base;
+  for (const k of ['kickboxing','gym','pullups','weights']) {
+    if (!Array.isArray(d[k])) d[k] = [];
+    d[k] = d[k].filter(r => r && typeof r.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(r.date));
+  }
+  // миграция gym: старый формат {weight, reps} → sets
+  d.gym.forEach(r => {
+    if (!r.sets) {
+      r.sets = [];
+      if (r.weight || r.reps) r.sets.push({ w: r.weight || 0, r: r.reps || 0 });
+    }
+    delete r.weight; delete r.reps;
+  });
+  d.goals = Object.assign(base.goals, d.goals && typeof d.goals === 'object' ? d.goals : {});
+  d.notif = Object.assign(base.notif, d.notif && typeof d.notif === 'object' ? d.notif : {});
+  d.version = 4;
+  return d;
+}
+function save() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); }
+  catch (e) { showToast('Не удалось сохранить', true); }
+}
+
+/* ---------- ТЕМА ---------- */
+function applyTheme(mode) {
+  const html = document.documentElement;
+  if (mode === 'light') html.setAttribute('data-theme', 'light');
+  else if (mode === 'dark') html.removeAttribute('data-theme');
+  else {
+    const prefersLight = window.matchMedia('(prefers-color-scheme: light)').matches;
+    if (prefersLight) html.setAttribute('data-theme', 'light');
+    else html.removeAttribute('data-theme');
+  }
+}
+function setThemeMode(mode) {
+  localStorage.setItem('themeMode', mode);
+  applyTheme(mode);
+}
+function toggleTheme() {
+  const cur = localStorage.getItem('themeMode') || 'auto';
+  const next = cur === 'light' ? 'dark' : cur === 'dark' ? 'auto' : 'light';
+  setThemeMode(next);
+  showToast('Тема: ' + (next === 'auto' ? 'авто' : next === 'light' ? 'светлая' : 'тёмная'));
+}
+function initTheme() {
+  const mode = localStorage.getItem('themeMode') || 'auto';
+  applyTheme(mode);
+  const sel = document.getElementById('theme-mode');
+  if (sel) sel.value = mode;
+  window.matchMedia('(prefers-color-scheme: light)').addEventListener('change', () => {
+    if ((localStorage.getItem('themeMode') || 'auto') === 'auto') applyTheme('auto');
+  });
+}
+
+/* ---------- НАВИГАЦИЯ ---------- */
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  const page = document.getElementById('page-' + name);
+  if (page) page.classList.add('active');
+  document.querySelectorAll('.nav button').forEach(b =>
+    b.classList.toggle('active', b.dataset.page === name)
+  );
+  if (name === 'home') renderHome();
+  if (name === 'cal') renderCalendar();
+  if (name === 'stats') renderStats();
+  if (name === 'more') renderNotifSettings();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+/* ---------- ДАТЫ ---------- */
+function todayStr() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+function dateStr(d) {
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+function allTrainingDates() {
+  const set = new Set();
+  ['kickboxing','gym','pullups'].forEach(s => data[s].forEach(r => set.add(r.date)));
+  return set;
+}
+
+/* ---------- СТРИК ---------- */
+function calcStreak() {
+  const dates = allTrainingDates();
+  let streak = 0;
+  const d = new Date();
+  // если сегодня нет — начинаем со вчера (стрик не рвётся до конца дня)
+  if (!dates.has(dateStr(d))) d.setDate(d.getDate() - 1);
+  while (dates.has(dateStr(d))) {
+    streak++;
+    d.setDate(d.getDate() - 1);
+  }
+  return streak;
+}
+
+/* ---------- ГЛАВНАЯ ---------- */
+function getSchedule(day) {
+  return {
+    0: "Кикбоксинг", 1: "Турник / восстановление", 2: "Кикбоксинг",
+    4: "Кикбоксинг", 6: "Зал (спина + плечи)"
+  }[day] || "День отдыха";
+}
+function renderHome() {
+  document.getElementById('streak-num').textContent = calcStreak();
+  const plan = getSchedule(new Date().getDay());
+  const t = todayStr();
+  const has = ['kickboxing','gym','pullups'].some(s => data[s].some(r => r.date === t));
+  document.getElementById('reminder-text').innerHTML = `
+    <div style="font-size:1.1rem;font-weight:600;margin-bottom:6px">${plan}</div>
+    <div style="color:var(--text2)">${has ? '✓ Запись на сегодня уже есть' : 'Записи на сегодня ещё нет'}</div>
+  `;
+
+  let all = [];
+  data.kickboxing.forEach((r,i) => all.push({...r, _type:'К', _sec:'kickboxing', _idx:i}));
+  data.gym.forEach((r,i) => all.push({...r, _type:'З', _sec:'gym', _idx:i}));
+  data.pullups.forEach((r,i) => all.push({...r, _type:'Т', _sec:'pullups', _idx:i}));
+  data.weights.forEach((r,i) => all.push({...r, _type:'В', _sec:'weights', _idx:i}));
+  all.sort((a,b) => b.date.localeCompare(a.date));
+  all = all.slice(0, 6);
+
+  const list = document.getElementById('recent-list');
+  if (!all.length) { list.innerHTML = '<div class="empty">Пока нет записей</div>'; return; }
+  list.innerHTML = all.map(r => {
+    let text = '';
+    if (r._type === 'К') text = `Кик • ${r.type} • ${r.feeling}`;
+    if (r._type === 'З') text = `${r.exercise} • ${formatSets(r.sets)}`;
+    if (r._type === 'Т') text = `Подтягивания • ${r.count}`;
+    if (r._type === 'В') text = `Вес • ${r.weight} кг`;
+    const cls = r._type === 'К' ? 'k' : r._type === 'З' ? 'g' : r._type === 'Т' ? 't' : 'w';
+    return `<div class="record">
+      <div class="record-main">
+        <span class="badge ${cls}">${r._type}</span> ${r.date} — ${text}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function formatSets(sets) {
+  if (!sets || !sets.length) return '—';
+  return sets.map(s => `${s.w}кг×${s.r}`).join(', ');
+}
+
+/* ---------- ФОРМА ---------- */
+function showAdd(type, ctx) {
+  addType = type;
+  editCtx = ctx || null;
+  showPage('add');
+  const form = document.getElementById('add-form');
+  const title = document.getElementById('add-title');
+  const t = todayStr();
+  const isEdit = !!editCtx;
+  title.textContent = (isEdit ? 'Редактировать: ' : 'Добавить: ') + labelFor(type);
+
+  const cur = isEdit ? data[editCtx.section][editCtx.index] : null;
+  const v = cur || {};
+
+  if (type === 'kick') {
+    form.innerHTML = `
+      <label>Дата</label>
+      <input type="date" id="f-date" value="${v.date || t}" max="${t}">
+      <label>Тип</label>
+      <select id="f-type">
+        ${['техника','спарринг','мешок'].map(o => `<option value="${o}" ${v.type===o?'selected':''}>${o}</option>`).join('')}
+      </select>
+      <label>Самочувствие</label>
+      <input type="text" id="f-feeling" placeholder="хорошо / средне / тяжело" value="${v.feeling && v.feeling!=='не указано' ? v.feeling : ''}">
+    `;
+  } else if (type === 'gym') {
+    const sets = v.sets && v.sets.length ? v.sets : [{w:'', r:''}];
+    form.innerHTML = `
+      <label>Дата</label>
+      <input type="date" id="f-date" value="${v.date || t}" max="${t}">
+      <label>Упражнение</label>
+      <input type="text" id="f-exercise" placeholder="Подтягивания широким..." value="${v.exercise || ''}">
+      <label>Подходы (вес × повторы)</label>
+      <div id="sets-container">
+        ${sets.map((s, i) => setRowHTML(i, s)).join('')}
+      </div>
+      <button class="secondary" style="width:100%" onclick="addSetRow()">+ Добавить подход</button>
+    `;
+  } else if (type === 'pull') {
+    form.innerHTML = `
+      <label>Дата</label>
+      <input type="date" id="f-date" value="${v.date || t}" max="${t}">
+      <label>Количество</label>
+      <input type="number" id="f-count" min="1" value="${v.count || 10}">
+    `;
+  } else if (type === 'weight') {
+    form.innerHTML = `
+      <label>Дата</label>
+      <input type="date" id="f-date" value="${v.date || t}" max="${t}">
+      <label>Вес (кг)</label>
+      <input type="number" id="f-weight" step="0.1" min="30" max="300" value="${v.weight ?? ''}">
+    `;
+  }
+}
+function setRowHTML(i, s) {
+  return `<div class="btn-row" data-set-row="${i}" style="margin-bottom:8px">
+    <input type="number" class="set-w" placeholder="кг" step="0.5" min="0" value="${s.w ?? ''}" style="margin:0">
+    <input type="number" class="set-r" placeholder="повт." min="1" value="${s.r ?? ''}" style="margin:0">
+    <button class="icon-btn del" onclick="removeSetRow(this)" style="flex:0 0 auto">✕</button>
+  </div>`;
+}
+function addSetRow() {
+  const c = document.getElementById('sets-container');
+  const idx = c.children.length;
+  c.insertAdjacentHTML('beforeend', setRowHTML(idx, {}));
+}
+function removeSetRow(btn) {
+  const row = btn.closest('[data-set-row]');
+  if (row) row.remove();
+}
+function labelFor(type) {
+  return { kick:'Кикбоксинг', gym:'Зал', pull:'Подтягивания', weight:'Вес' }[type] || type;
+}
+function cancelAdd() { addType = null; editCtx = null; showPage('home'); }
+
+function saveRecord() {
+  const dateEl = document.getElementById('f-date');
+  if (!dateEl) return;
+  const date = dateEl.value;
+  if (!date) return showToast('Укажи дату', true);
+  if (date > todayStr()) return showToast('Дата из будущего', true);
+
+  if (addType === 'kick') {
+    const rec = { date, type: document.getElementById('f-type').value,
+      feeling: document.getElementById('f-feeling').value.trim() || 'не указано' };
+    if (editCtx) data[editCtx.section][editCtx.index] = rec;
+    else data.kickboxing.push(rec);
+  } else if (addType === 'gym') {
+    const exercise = document.getElementById('f-exercise').value.trim();
+    if (!exercise) return showToast('Укажи упражнение', true);
+    const rows = document.querySelectorAll('[data-set-row]');
+    const sets = [];
+    rows.forEach(row => {
+      const w = parseFloat(row.querySelector('.set-w').value) || 0;
+      const r = parseInt(row.querySelector('.set-r').value) || 0;
+      if (r > 0) sets.push({ w, r });
+    });
+    if (!sets.length) return showToast('Добавь хотя бы один подход', true);
+    const rec = { date, exercise, sets };
+    if (editCtx) data[editCtx.section][editCtx.index] = rec;
+    else data.gym.push(rec);
+    checkGymPR(rec);
+  } else if (addType === 'pull') {
+    const count = parseInt(document.getElementById('f-count').value);
+    if (!count || count < 1) return showToast('Укажи количество', true);
+    const rec = { date, count };
+    if (editCtx) data[editCtx.section][editCtx.index] = rec;
+    else data.pullups.push(rec);
+  } else if (addType === 'weight') {
+    const w = parseFloat(document.getElementById('f-weight').value);
+    if (!w || w < 30 || w > 300) return showToast('Введи корректный вес', true);
+    const rec = { date, weight: w };
+    if (editCtx) data[editCtx.section][editCtx.index] = rec;
+    else data.weights.push(rec);
+    data.weights.sort((a,b) => a.date.localeCompare(b.date));
+  } else return;
+
+  save();
+  addType = null; editCtx = null;
+  showToast('Сохранено ✓');
+  showPage('home');
+}
+
+/* ---------- ЛИЧНЫЕ РЕКОРДЫ ---------- */
+function calcPRs() {
+  const prs = { maxPull: 0, maxPullDate: '', exercises: {} };
+  data.pullups.forEach(r => {
+    if (r.count > prs.maxPull) { prs.maxPull = r.count; prs.maxPullDate = r.date; }
+  });
+  data.gym.forEach(r => {
+    r.sets.forEach(s => {
+      if (!prs.exercises[r.exercise] || s.w > prs.exercises[r.exercise].w) {
+        prs.exercises[r.exercise] = { w: s.w, r: s.r, date: r.date };
+      }
+    });
+  });
+  return prs;
+}
+function checkGymPR(rec) {
+  const maxW = Math.max(...rec.sets.map(s => s.w));
+  let oldMax = 0;
+  data.gym.forEach(r => {
+    if (r === rec) return;
+    if (r.exercise === rec.exercise) r.sets.forEach(s => { if (s.w > oldMax) oldMax = s.w; });
+  });
+  if (maxW > oldMax && oldMax > 0) showToast('🏆 Новый рекорд!');
+}
+
+/* ---------- КАЛЕНДАРЬ ---------- */
+function renderCalendar() {
+  const year = currentMonth.getFullYear();
+  const month = currentMonth.getMonth();
+  document.getElementById('cal-title').textContent =
+    currentMonth.toLocaleString('ru', { month: 'long', year: 'numeric' });
+
+  const firstDay = new Date(year, month, 1).getDay();
+  const startPos = firstDay === 0 ? 6 : firstDay - 1;
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+  const marks = {};
+  ['kickboxing','gym','pullups','weights'].forEach(s => {
+    data[s].forEach(r => {
+      if (!marks[r.date]) marks[r.date] = new Set();
+      marks[r.date].add(s);
+    });
+  });
+
+  const letters = { kickboxing:'К', gym:'З', pullups:'Т', weights:'В' };
+  let html = ['Пн','Вт','Ср','Чт','Пт','Сб','Вс']
+    .map(d => `<div class="cal-day-name">${d}</div>`).join('');
+  for (let i = 0; i < startPos; i++) html += `<div></div>`;
+
+  const today = todayStr();
+  for (let d = 1; d <= daysInMonth; d++) {
+    const ds = `${year}-${String(month+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const set = marks[ds];
+    let cls = 'cal-day';
+    if (ds === today) cls += ' today';
+    else if (set) cls += ' has';
+    const dots = set ? [...set].map(s => letters[s]).join('') : '';
+    html += `<div class="${cls}" onclick="showDay('${ds}')">${d}<div class="dots">${dots}</div></div>`;
+  }
+  document.getElementById('cal-grid').innerHTML = html;
+}
+function changeMonth(dir) {
+  currentMonth.setMonth(currentMonth.getMonth() + dir);
+  renderCalendar();
+}
+
+function showDay(ds) {
+  let html = `<div style="margin-bottom:8px;font-weight:600">${ds}</div>`;
+  let found = false;
+  const blocks = [
+    { sec:'kickboxing', cls:'k', label:'К', render:r => `Кик • ${r.type} • ${r.feeling}` },
+    { sec:'gym', cls:'g', label:'З', render:r => `${r.exercise} • ${formatSets(r.sets)}` },
+    { sec:'pullups', cls:'t', label:'Т', render:r => `${r.count} подтягиваний` },
+    { sec:'weights', cls:'w', label:'В', render:r => `${r.weight} кг` }
+  ];
+  blocks.forEach(b => {
+    data[b.sec].forEach((r, idx) => {
+      if (r.date !== ds) return;
+      found = true;
+      html += `<div class="record" data-sec="${b.sec}" data-idx="${idx}">
+        <div class="swipe-right-hint swipe-hint">✏️</div>
+        <div class="swipe-left-hint swipe-hint">🗑</div>
+        <div class="record-main" onclick="editRecord('${b.sec}', ${idx})">
+          <span class="badge ${b.cls}">${b.label}</span> ${b.render(r)}
+        </div>
+        <div class="record-actions">
+          <button class="icon-btn" onclick="editRecord('${b.sec}', ${idx})">✏️</button>
+          <button class="icon-btn del" onclick="deleteRecord('${b.sec}', ${idx})">🗑</button>
+        </div>
+      </div>`;
+    });
+  });
+  if (!found) html += '<div class="empty">Нет записей</div>';
+  document.getElementById('day-records').innerHTML = html;
+  attachSwipeHandlers();
+}
+
+function attachSwipeHandlers() {
+  document.querySelectorAll('#day-records .record').forEach(el => {
+    const sec = el.dataset.sec;
+    const idx = parseInt(el.dataset.idx);
+    let startX = 0, startY = 0, dx = 0, dy = 0, active = false;
+
+    el.addEventListener('touchstart', e => {
+      startX = e.touches[0].clientX;
+      startY = e.touches[0].clientY;
+      dx = 0; dy = 0; active = true;
+    }, { passive: true });
+
+    el.addEventListener('touchmove', e => {
+      if (!active) return;
+      dx = e.touches[0].clientX - startX;
+      dy = e.touches[0].clientY - startY;
+      if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 30) {
+        el.classList.toggle('swipe-left', dx < -30);
+        el.classList.toggle('swipe-right', dx > 30);
+      }
+    }, { passive: true });
+
+    el.addEventListener('touchend', () => {
+      if (!active) return;
+      active = false;
+      if (dx < -60) {
+        el.classList.remove('swipe-left');
+        setTimeout(() => deleteRecord(sec, idx), 150);
+      } else if (dx > 60) {
+        el.classList.remove('swipe-right');
+        setTimeout(() => editRecord(sec, idx), 150);
+      } else {
+        el.classList.remove('swipe-left', 'swipe-right');
+      }
+    });
+  });
+}
+
+function editRecord(section, index) {
+  const rec = data[section][index];
+  if (!rec) return;
+  const typeMap = { kickboxing:'kick', gym:'gym', pullups:'pull', weights:'weight' };
+  const type = typeMap[section];
+  if (!type) return;
+  showAdd(type, { section, index });
+}
+
+function deleteRecord(section, index) {
+  if (!confirm('Удалить эту запись?')) return;
+  data[section].splice(index, 1);
+  save();
+  showToast('Удалено');
+  const active = document.querySelector('.page.active');
+  if (active) {
+    if (active.id === 'page-cal') {
+      renderCalendar();
+      document.getElementById('day-records').innerHTML = '<div class="empty">Запись удалена</div>';
+    } else if (active.id === 'page-home') renderHome();
+    else if (active.id === 'page-stats') renderStats();
+  }
+}
+
+/* ---------- СТАТИСТИКА + ГРАФИКИ + РЕКОРДЫ ---------- */
+function renderStats() {
+  const total = data.kickboxing.length + data.gym.length + data.pullups.length;
+  const totalPulls = data.pullups.reduce((s,r) => s + r.count, 0);
+
+  let weightHtml = 'Нет данных';
+  if (data.weights.length) {
+    const last = data.weights[data.weights.length-1];
+    weightHtml = `${last.weight} кг (${last.date})`;
+    if (data.weights.length > 1) {
+      const diff = last.weight - data.weights[data.weights.length-2].weight;
+      const color = diff > 0.3 ? 'var(--red)' : diff < -0.2 ? 'var(--green)' : 'var(--yellow)';
+      weightHtml += ` <span style="color:${color}">${diff>0?'+':''}${diff.toFixed(1)}</span>`;
+    }
+  }
+
+  const now = new Date();
+  const start = new Date(now);
+  start.setDate(now.getDate() - ((now.getDay() + 6) % 7));
+  const startStr = dateStr(start);
+  const endStr = dateStr(new Date(start.getTime() + 6*86400000));
+
+  const weekPulls = data.pullups
+    .filter(r => r.date >= startStr && r.date <= endStr)
+    .reduce((s,r) => s + r.count, 0);
+  const weekDays = new Set();
+  ['kickboxing','gym','pullups'].forEach(s => {
+    data[s].forEach(r => { if (r.date >= startStr && r.date <= endStr) weekDays.add(r.date); });
+  });
+
+  const g = data.goals;
+  const pctP = Math.min(100, Math.round(weekPulls / Math.max(1,g.weekly_pullups) * 100));
+  const pctW = Math.min(100, Math.round(weekDays.size / Math.max(1,g.weekly_workouts) * 100));
+
+  document.getElementById('stats-content').innerHTML = `
+    <div class="stat-row"><span>Всего тренировок</span><strong>${total}</strong></div>
+    <div class="stat-row"><span>Подтягиваний всего</span><strong>${totalPulls}</strong></div>
+    <div class="stat-row"><span>Текущий вес</span><strong>${weightHtml}</strong></div>
+    <div class="stat-row"><span>Тренировок на этой неделе</span><strong>${weekDays.size}</strong></div>
+  `;
+
+  // рекорды
+  const prs = calcPRs();
+  let prHtml = '';
+  if (prs.maxPull > 0) {
+    prHtml += `<div class="stat-row"><span>🏆 Макс. подтягиваний за раз</span><strong>${prs.maxPull} (${prs.maxPullDate})</strong></div>`;
+  }
+  const exKeys = Object.keys(prs.exercises);
+  if (exKeys.length) {
+    exKeys.forEach(ex => {
+      const p = prs.exercises[ex];
+      prHtml += `<div class="stat-row"><span>${ex}</span><strong>${p.w}кг × ${p.r}</strong></div>`;
+    });
+  }
+  document.getElementById('records-content').innerHTML = prHtml || '<div class="empty">Пока нет рекордов</div>';
+
+  document.getElementById('goals-content').innerHTML = `
+    <div style="margin-bottom:4px">Подтягивания за неделю: ${weekPulls} / ${g.weekly_pullups}</div>
+    <div class="progress"><div class="progress-bar" style="width:${pctP}%"></div></div>
+    <div style="margin-bottom:4px">Тренировочных дней: ${weekDays.size} / ${g.weekly_workouts}</div>
+    <div class="progress"><div class="progress-bar" style="width:${pctW}%"></div></div>
+    <div style="margin-top:10px;color:var(--text2)">Макс. вес: ${g.max_weight} кг</div>
+  `;
+
+  renderWeightChart();
+  renderPullupsChart();
+}
+
+function renderWeightChart() {
+  const el = document.getElementById('weight-chart');
+  if (!data.weights.length) { el.innerHTML = '<div class="empty">Нет данных о весе</div>'; return; }
+  const cutoff = new Date(); cutoff.setDate(cutoff.getDate() - 30);
+  const cutoffStr = dateStr(cutoff);
+  const points = data.weights.filter(r => r.date >= cutoffStr).slice(-30);
+  if (points.length < 2) { el.innerHTML = '<div class="empty">Нужно минимум 2 замера</div>'; return; }
+  el.innerHTML = lineChart(points.map(p => ({ x: p.date, y: p.weight })), 'var(--accent2)');
+}
+
+function renderPullupsChart() {
+  const el = document.getElementById('pullups-chart');
+  if (!data.pullups.length) { el.innerHTML = '<div class="empty">Нет данных о подтягиваниях</div>'; return; }
+  const weeks = {};
+  data.pullups.forEach(r => {
+    const d = new Date(r.date + 'T00:00:00');
+    const monday = new Date(d);
+    monday.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+    const key = dateStr(monday);
+    weeks[key] = (weeks[key] || 0) + r.count;
+  });
+  const keys = Object.keys(weeks).sort().slice(-8);
+  if (!keys.length) { el.innerHTML = '<div class="empty">Нет данных</div>'; return; }
+  const points = keys.map(k => ({ x: k.slice(5), y: weeks[k] }));
+  el.innerHTML = barChart(points, 'var(--accent)');
+}
+
+function lineChart(points, color) {
+  const W = 320, H = 140, P = 24;
+  const xs = points.map(p => p.y);
+  const minY = Math.min(...xs), maxY = Math.max(...xs);
+  const rangeY = Math.max(1, maxY - minY);
+  const stepX = (W - P*2) / Math.max(1, points.length - 1);
+  const coords = points.map((p, i) => {
+    const x = P + i * stepX;
+    const y = H - P - ((p.y - minY) / rangeY) * (H - P*2);
+    return { x, y, v: p.y, label: p.x };
+  });
+  const path = coords.map((c,i) => (i===0?'M':'L') + c.x.toFixed(1) + ' ' + c.y.toFixed(1)).join(' ');
+  const dots = coords.map(c => `<circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="3" fill="${color}"/>`).join('');
+  const labels = coords.filter((_,i) => i===0 || i===coords.length-1)
+    .map(c => `<text x="${c.x}" y="${H-4}" font-size="10" fill="var(--text2)" text-anchor="middle">${c.label.slice(5)}</text>`).join('');
+  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet">
+    <text x="4" y="${H-P+4}" font-size="10" fill="var(--text2)">${minY}</text>
+    <text x="4" y="${P}" font-size="10" fill="var(--text2)">${maxY}</text>
+    <path d="${path}" fill="none" stroke="${color}" stroke-width="2" stroke-linejoin="round"/>
+    ${dots}${labels}
+  </svg>
+  <div class="chart-legend"><span style="color:${color}">вес, кг</span></div>`;
+}
+
+function barChart(points, color) {
+  const W = 320, H = 140, P = 24;
+  const maxY = Math.max(1, ...points.map(p => p.y));
+  const gap = (W - P*2) / points.length;
+  const barW = gap * 0.7;
+  const bars = points.map((p, i) => {
+    const x = P + i * gap + (gap - barW)/2;
+    const h = (p.y / maxY) * (H - P*2);
+    const y = H - P - h;
+    return `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${h.toFixed(1)}" rx="4" fill="${color}"/>
+      <text x="${(x+barW/2).toFixed(1)}" y="${H-4}" font-size="9" fill="var(--text2)" text-anchor="middle">${p.x}</text>
+      <text x="${(x+barW/2).toFixed(1)}" y="${(y-4).toFixed(1)}" font-size="9" fill="var(--text)" text-anchor="middle">${p.y}</text>`;
+  }).join('');
+  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet">${bars}</svg>
+  <div class="chart-legend"><span style="color:${color}">подтягиваний за неделю</span></div>`;
+}
+
+function editGoals() {
+  const p = prompt('Цель подтягиваний в неделю:', data.goals.weekly_pullups);
+  if (p !== null) { const n = parseInt(p); if (n > 0) data.goals.weekly_pullups = n; }
+  const w = prompt('Максимальный вес (кг):', data.goals.max_weight);
+  if (w !== null) { const n = parseFloat(w); if (n > 0) data.goals.max_weight = n; }
+  const d = prompt('Тренировочных дней в неделю:', data.goals.weekly_workouts);
+  if (d !== null) { const n = parseInt(d); if (n > 0) data.goals.weekly_workouts = n; }
+  save();
+  renderStats();
+  showToast('Цели обновлены');
+}
+
+/* ---------- НАПОМИНАНИЯ ---------- */
+function renderNotifSettings() {
+  const n = data.notif;
+  const statusBox = document.getElementById('notif-status-box');
+  if (!('Notification' in window)) {
+    statusBox.innerHTML = '<div class="notif-status bad">Уведомления не поддерживаются</div>';
+    return;
+  }
+  const perm = Notification.permission;
+  if (perm === 'granted') {
+    statusBox.innerHTML = '<div class="notif-status ok">✓ Уведомления разрешены</div>';
+  } else if (perm === 'denied') {
+    statusBox.innerHTML = '<div class="notif-status bad">✗ Запрещены. Настройки → Уведомления → Трекер</div>';
+  } else {
+    statusBox.innerHTML = '<div class="notif-status bad">Нажми «Разрешить уведомления» ниже</div>';
+  }
+
+  const days = ['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
+  document.getElementById('notif-days').innerHTML = days.map((d, i) =>
+    `<div class="day-toggle ${n.days.includes(i) ? 'active' : ''}" onclick="toggleNotifDay(${i}, this)">${d}</div>`
+  ).join('');
+  document.getElementById('notif-time').value = n.time;
+  document.getElementById('notif-mode').value = n.mode;
+}
+
+function toggleNotifDay(i, el) {
+  const idx = data.notif.days.indexOf(i);
+  if (idx >= 0) data.notif.days.splice(idx, 1);
+  else data.notif.days.push(i);
+  el.classList.toggle('active');
+}
+
+function saveNotifSettings() {
+  data.notif.time = document.getElementById('notif-time').value;
+  data.notif.mode = document.getElementById('notif-mode').value;
+  save();
+  scheduleNotifications();
+  showToast('Настройки сохранены');
+}
+
+async function requestNotifPermission() {
+  if (!('Notification' in window)) return showToast('Не поддерживается', true);
+  const perm = await Notification.requestPermission();
+  if (perm === 'granted') {
+    showToast('Уведомления разрешены');
+    scheduleNotifications();
+  } else {
+    showToast('Разрешение не дано', true);
+  }
+  renderNotifSettings();
+}
+
+// локальный планировщик (setTimeout на сегодня)
+let notifTimer = null;
+function scheduleNotifications() {
+  if (notifTimer) clearTimeout(notifTimer);
+  if (!data.notif.enabled) return;
+  if (!('Notification' in window) || Notification.permission !== 'granted') return;
+
+  const now = new Date();
+  const [hh, mm] = data.notif.time.split(':').map(Number);
+  const target = new Date();
+  target.setHours(hh, mm, 0, 0);
+  if (target <= now) target.setDate(target.getDate() + 1);
+  const diff = target - now;
+  if (diff < 0 || diff > 86400000) return;
+
+  notifTimer = setTimeout(() => {
+    const day = new Date().getDay();
+    if (data.notif.days.includes(day)) {
+      const t = todayStr();
+      const has = ['kickboxing','gym','pullups'].some(s => data[s].some(r => r.date === t));
+      let body = '';
+      if (data.notif.mode === 'evening' && !has) body = 'Ты ещё не записал тренировку. Не забудь! 💪';
+      else if (data.notif.mode === 'morning') body = 'План на сегодня: ' + getSchedule(day);
+      if (body) {
+        try {
+          new Notification('Трекер тренировок', {
+            body,
+            icon: 'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Crect width=%22100%22 height=%22100%22 rx=%2220%22 fill=%22%236c5ce7%22/%3E%3Ctext x=%2250%22 y=%2268%22 font-size=%2255%22 text-anchor=%22middle%22 fill=%22white%22%3E%F0%9F%92%AA%3C/text%3E%3C/svg%3E'
+          });
+        } catch (e) { console.warn(e); }
+      }
+    }
+    scheduleNotifications();
+  }, diff);
+}
+
+/* ---------- УДАЛЕНИЕ / ЭКСПОРТ ---------- */
+function deleteLast(section) {
+  if (!Array.isArray(data[section]) || !data[section].length)
+    return showToast('Нет записей для удаления', true);
+  if (!confirm('Удалить последнюю запись?')) return;
+  data[section].pop();
+  save();
+  showToast('Удалено');
+  renderHome();
+}
+
+function exportData() {
+  const blob = new Blob([JSON.stringify(data, null, 2)], {type: 'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `workout_backup_${todayStr()}.json`;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  showToast('Копия скачана');
+}
+
+function exportCSV() {
+  const rows = [['Тип','Дата','Детали']];
+  data.kickboxing.forEach(r => rows.push(['Кикбоксинг', r.date, `${r.type}; ${r.feeling}`]));
+  data.gym.forEach(r => rows.push(['Зал', r.date, `${r.exercise}; ${r.sets.map(s=>s.w+'x'+s.r).join(' / ')}`]));
+  data.pullups.forEach(r => rows.push(['Подтягивания', r.date, `${r.count}`]));
+  data.weights.forEach(r => rows.push(['Вес', r.date, `${r.weight} кг`]));
+  const csv = '\uFEFF' + rows.map(r => r.map(c => `"${String(c).replace(/"/g,'""')}"`).join(',')).join('\n');
+  const blob = new Blob([csv], {type: 'text/csv;charset=utf-8'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `workout_${todayStr()}.csv`;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  showToast('CSV скачан');
+}
+
+function importData(e) {
+  const file = e.target.files[0];
+  e.target.value = '';
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    try {
+      const parsed = JSON.parse(ev.target.result);
+      if (!parsed || typeof parsed !== 'object' ||
+          (!Array.isArray(parsed.kickboxing) && !Array.isArray(parsed.gym) &&
+           !Array.isArray(parsed.pullups) && !Array.isArray(parsed.weights)))
+        throw new Error('Неверная структура файла');
+      data = normalizeData(parsed);
+      save();
+      showToast('Данные загружены');
+      showPage('home');
+    } catch (err) { alert('Ошибка файла: ' + err.message); }
+  };
+  reader.readAsText(file);
+}
+
+function clearAll() {
+  if (confirm('Точно удалить ВСЕ данные? Это нельзя отменить.')) {
+    data = freshData();
+    save();
+    showToast('Все данные очищены');
+    showPage('home');
+  }
+}
+
+/* ---------- TOAST / МОДАЛКА ---------- */
+function showToast(msg, isError = false) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.toggle('error', isError);
+  t.style.display = 'block';
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.style.display = 'none'; }, 1800);
+}
+function closeModal() {
+  document.getElementById('modal-bg').classList.remove('show');
+  document.getElementById('modal-content').innerHTML = '';
+}
+
+/* ---------- СТАРТ ---------- */
+document.addEventListener('DOMContentLoaded', () => {
+  initTheme();
+  renderHome();
+  scheduleNotifications();
+  if ('serviceWorker' in navigator && location.protocol === 'https:') {
+    navigator.serviceWorker.register('sw.js').then(() => scheduleNotifications()).catch(() => {});
+  }
+});
+</script>
+</body>
+</html>
